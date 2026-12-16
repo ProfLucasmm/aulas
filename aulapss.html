@@ -1,0 +1,706 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Linha do Tempo — Desenvolvimento de Software</title>
+<style>
+  :root {
+    --bg: #0f172a;
+    --card: #1e293b;
+    --card2: #273449;
+    --text: #e2e8f0;
+    --muted: #94a3b8;
+    --accent: #38bdf8;
+    --ok: #22c55e;
+    --warn: #f59e0b;
+    --err: #ef4444;
+    --radius: 14px;
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  body {
+    margin: 0;
+    font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    background: radial-gradient(circle at 20% 0%, #1e293b 0%, var(--bg) 60%);
+    color: var(--text);
+    min-height: 100vh;
+    padding: 16px;
+  }
+  header {
+    max-width: 1100px;
+    margin: 0 auto 24px;
+    text-align: center;
+  }
+  header h1 {
+    font-size: clamp(1.3rem, 4vw, 2rem);
+    margin: 0 0 8px;
+    background: linear-gradient(90deg, #38bdf8, #a78bfa);
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+  }
+  header p {
+    color: var(--muted);
+    font-size: 0.9rem;
+    margin: 0;
+    line-height: 1.5;
+  }
+  .segment {
+    max-width: 1100px;
+    margin: 0 auto 28px;
+    background: var(--card);
+    border-radius: var(--radius);
+    padding: 16px;
+    border: 1px solid #334155;
+    box-shadow: 0 10px 30px rgba(0,0,0,0.3);
+  }
+  .segment h2 {
+    font-size: 1rem;
+    margin: 0 0 4px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .badge {
+    font-size: 0.7rem;
+    padding: 2px 8px;
+    border-radius: 999px;
+    font-weight: 600;
+  }
+  .badge.facil { background: #064e3b; color: #6ee7b7; }
+  .badge.medio { background: #78350f; color: #fcd34d; }
+  .badge.dificil { background: #7f1d1d; color: #fca5a5; }
+  .segment .hint {
+    color: var(--muted);
+    font-size: 0.8rem;
+    margin: 0 0 12px;
+  }
+  .timeline {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    min-height: 60px;
+  }
+  .slot {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    background: var(--card2);
+    border: 1px dashed #475569;
+    border-radius: 10px;
+    padding: 8px 10px;
+    min-height: 56px;
+    transition: border-color .15s, background .15s;
+  }
+  .slot.drag-over {
+    border-color: var(--accent);
+    background: #1e3a4a;
+  }
+  .slot .num {
+    font-size: 0.75rem;
+    color: var(--muted);
+    width: 22px;
+    text-align: center;
+    flex-shrink: 0;
+  }
+  .slot .drop-hint {
+    color: #64748b;
+    font-size: 0.78rem;
+    font-style: italic;
+  }
+  .piece {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    background: #334155;
+    border: 1px solid #475569;
+    border-radius: 10px;
+    padding: 8px 10px;
+    cursor: grab;
+    user-select: none;
+    font-size: 0.82rem;
+    line-height: 1.3;
+    flex: 1;
+    transition: transform .1s, background .15s, border-color .15s;
+  }
+  .piece:active { cursor: grabbing; }
+  .piece.correct {
+    border-color: var(--ok);
+    background: #14532d;
+  }
+  .piece.wrong {
+    border-color: var(--err);
+    background: #7f1d1d;
+  }
+  .piece .handle {
+    color: var(--muted);
+    font-size: 1rem;
+    flex-shrink: 0;
+  }
+  .piece .label { flex: 1; }
+
+  .stage-btn {
+    font: inherit;
+    font-size: 0.7rem;
+    font-weight: 700;
+    padding: 6px 8px;
+    border-radius: 8px;
+    border: 1px solid var(--err);
+    background: #7f1d1d;
+    color: #fecaca;
+    cursor: pointer;
+    flex-shrink: 0;
+    white-space: nowrap;
+    transition: background .15s, border-color .15s, color .15s;
+  }
+  .stage-btn:hover { filter: brightness(1.15); }
+  .stage-btn.errado {
+    background: #78350f;
+    border-color: var(--warn);
+    color: #fde68a;
+  }
+  .stage-btn.certo {
+    background: #14532d;
+    border-color: var(--ok);
+    color: #bbf7d0;
+  }
+
+  .pool {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    margin-top: 12px;
+    padding-top: 12px;
+    border-top: 1px solid #334155;
+  }
+  .actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-top: 14px;
+    align-items: center;
+  }
+  button {
+    font: inherit;
+    font-size: 0.82rem;
+    font-weight: 600;
+    padding: 9px 14px;
+    border-radius: 10px;
+    border: 1px solid #475569;
+    background: #334155;
+    color: var(--text);
+    cursor: pointer;
+    transition: background .15s, border-color .15s;
+  }
+  button:hover { background: #3f4d63; }
+  button.primary {
+    background: linear-gradient(90deg, #0284c7, #7c3aed);
+    border-color: transparent;
+  }
+  button.primary:hover { filter: brightness(1.1); }
+  button:disabled { opacity: .5; cursor: not-allowed; }
+  .feedback {
+    margin-top: 12px;
+    padding: 12px 14px;
+    border-radius: 10px;
+    font-size: 0.85rem;
+    line-height: 1.5;
+    display: none;
+  }
+  .feedback.show { display: block; }
+  .feedback.ok { background: #14532d; border: 1px solid var(--ok); }
+  .feedback.warn { background: #78350f; border: 1px solid var(--warn); }
+  .feedback.err { background: #7f1d1d; border: 1px solid var(--err); }
+  .feedback strong { display: block; margin-bottom: 4px; }
+
+  .modal-backdrop {
+    position: fixed;
+    inset: 0;
+    background: rgba(0,0,0,.65);
+    display: none;
+    align-items: center;
+    justify-content: center;
+    padding: 16px;
+    z-index: 50;
+  }
+  .modal-backdrop.show { display: flex; }
+  .modal {
+    background: var(--card);
+    border: 1px solid #475569;
+    border-radius: var(--radius);
+    max-width: 480px;
+    width: 100%;
+    max-height: 85vh;
+    overflow-y: auto;
+    padding: 18px;
+    box-shadow: 0 20px 50px rgba(0,0,0,.5);
+  }
+  .modal h3 { margin: 0 0 6px; font-size: 1rem; }
+  .modal .sub { color: var(--muted); font-size: 0.8rem; margin: 0 0 12px; }
+  .stage-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .stage-grid button {
+    text-align: left;
+    padding: 10px;
+    font-size: 0.8rem;
+    background: #273449;
+  }
+  .modal .close { margin-top: 14px; width: 100%; }
+  @media (max-width: 560px) {
+    .stage-grid { grid-template-columns: 1fr; }
+    .piece { font-size: 0.78rem; }
+    .stage-btn { font-size: 0.65rem; padding: 5px 6px; }
+  }
+  footer {
+    max-width: 1100px;
+    margin: 0 auto 40px;
+    text-align: center;
+    color: var(--muted);
+    font-size: 0.75rem;
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>Linha do Tempo do Desenvolvimento de Software</h1>
+  <p>Arraste as peças pelo corpo para ordenar. Toque no botão <strong>Definir Etapa</strong> para classificar cada ação.</p>
+</header>
+
+<main id="app"></main>
+
+<footer>
+  Design por Lucas Moysés Mello • Baseado na obra de Wilson de Pádua Paula Filho
+</footer>
+
+<div class="modal-backdrop" id="modalBackdrop">
+  <div class="modal" role="dialog" aria-modal="true">
+    <h3>Qual etapa esta ação representa?</h3>
+    <p class="sub" id="modalSub"></p>
+    <div class="stage-grid" id="stageGrid"></div>
+    <button class="close" id="modalClose">Fechar</button>
+  </div>
+</div>
+
+<script>
+/* ============================================================
+   DADOS
+   ============================================================ */
+const ETAPAS = [
+  "Concepção",
+  "Levantamento de Requisitos",
+  "Análise",
+  "Planejamento",
+  "Design",
+  "Implementação",
+  "Testes",
+  "Implantação",
+  "Operação",
+  "Manutenção",
+  "Descontinuação"
+];
+
+const DESAFIOS = [
+  {
+    id: "facil",
+    titulo: "Desafio Fácil",
+    badge: "facil",
+    badgeTexto: "Fácil",
+    dica: "4 peças — arraste pelo corpo e use o botão à direita para classificar.",
+    pecas: [
+      { id: "f1", acao: "Conversar com o cliente para entender o que ele precisa.", etapa: 1 },
+      { id: "f2", acao: "Escrever o código do sistema.", etapa: 5 },
+      { id: "f3", acao: "Testar o sistema para ver se funciona direito.", etapa: 6 },
+      { id: "f4", acao: "Corrigir problemas e melhorar o sistema depois de pronto.", etapa: 9 }
+    ]
+  },
+  {
+    id: "medio",
+    titulo: "Desafio Moderado",
+    badge: "medio",
+    badgeTexto: "Moderado",
+    dica: "7 peças — pense na sequência lógica das atividades.",
+    pecas: [
+      { id: "m1", acao: "Descobrir qual problema o sistema precisa resolver.", etapa: 0 },
+      { id: "m2", acao: "Desenhar como o sistema vai funcionar por dentro.", etapa: 2 },
+      { id: "m3", acao: "Montar o cronograma e ver quanto tempo e dinheiro vai levar.", etapa: 3 },
+      { id: "m4", acao: "Desenhar as telas e a aparência do sistema.", etapa: 4 },
+      { id: "m5", acao: "Entregar o sistema pronto para o cliente usar.", etapa: 7 },
+      { id: "m6", acao: "Acompanhar o sistema funcionando no dia a dia.", etapa: 8 },
+      { id: "m7", acao: "Aposentar o sistema e passar os dados para outro.", etapa: 10 }
+    ]
+  },
+  {
+    id: "dificil",
+    titulo: "Desafio Difícil",
+    badge: "dificil",
+    badgeTexto: "Difícil",
+    dica: "11 peças — todas as etapas estão representadas. Boa sorte!",
+    pecas: [
+      { id: "d1", acao: "Entrevistar usuários para descobrir o que eles precisam.", etapa: 1 },
+      { id: "d2", acao: "Criar e rodar testes para ver se está tudo certo.", etapa: 6 },
+      { id: "d3", acao: "Ver se a ideia é possível e se vale a pena.", etapa: 0 },
+      { id: "d4", acao: "Fazer protótipos e decidir como o sistema será construído.", etapa: 4 },
+      { id: "d5", acao: "Programar as funções e juntar as partes do sistema.", etapa: 5 },
+      { id: "d6", acao: "Ensinar os usuários e colocar o sistema no ar.", etapa: 7 },
+      { id: "d7", acao: "Fazer o plano do projeto com prazos e entregas.", etapa: 3 },
+      { id: "d8", acao: "Estudar os requisitos e montar os modelos do sistema.", etapa: 2 },
+      { id: "d9", acao: "Ficar de olho no sistema e registrar problemas.", etapa: 8 },
+      { id: "d10", acao: "Fazer correções e melhorias pedidas pelos usuários.", etapa: 9 },
+      { id: "d11", acao: "Desligar o sistema de vez e guardar os dados.", etapa: 10 }
+    ]
+  }
+];
+
+/* ============================================================
+   ESTADO
+   ============================================================ */
+const estado = {};
+
+DESAFIOS.forEach(d => {
+  const ids = d.pecas.map(p => p.id);
+  const embaralhada = [...ids].sort(() => Math.random() - 0.5);
+  estado[d.id] = {
+    ordem: embaralhada,
+    etapas: {},
+    avaliado: false
+  };
+});
+
+/* ============================================================
+   RENDER
+   ============================================================ */
+const app = document.getElementById("app");
+
+function criarSegmento(d) {
+  const seg = document.createElement("section");
+  seg.className = "segment";
+  seg.dataset.desafio = d.id;
+  seg.innerHTML = `
+    <h2><span class="badge ${d.badge}">${d.titulo}</span></h2>
+    <p class="hint">${d.dica}</p>
+    <div class="timeline" data-timeline="${d.id}"></div>
+    <div class="pool" data-pool-wrapper="${d.id}">
+      <div class="pool-list" data-pool="${d.id}"></div>
+    </div>
+    <div class="actions">
+      <button class="primary" data-verificar="${d.id}">Verificar ordem</button>
+      <button data-reiniciar="${d.id}">Reiniciar</button>
+    </div>
+    <div class="feedback" data-feedback="${d.id}"></div>
+  `;
+  return seg;
+}
+
+function renderizarTudo() {
+  app.innerHTML = "";
+  DESAFIOS.forEach(d => app.appendChild(criarSegmento(d)));
+  DESAFIOS.forEach(d => renderizarDesafio(d.id));
+}
+
+function renderizarDesafio(idDesafio) {
+  const d = DESAFIOS.find(x => x.id === idDesafio);
+  const st = estado[idDesafio];
+  const timeline = document.querySelector(`[data-timeline="${idDesafio}"]`);
+  const pool = document.querySelector(`[data-pool="${idDesafio}"]`);
+  const poolWrapper = document.querySelector(`[data-pool-wrapper="${idDesafio}"]`);
+
+  timeline.innerHTML = "";
+  pool.innerHTML = "";
+
+  st.ordem.forEach((pecaId, idx) => {
+    const slot = document.createElement("div");
+    slot.className = "slot";
+    slot.dataset.slot = idx;
+    slot.dataset.desafio = idDesafio;
+    slot.innerHTML = `<span class="num">${idx + 1}</span>`;
+
+    const peca = d.pecas.find(p => p.id === pecaId);
+    if (peca) {
+      slot.appendChild(criarPeca(peca, idDesafio, st));
+    } else {
+      const hint = document.createElement("span");
+      hint.className = "drop-hint";
+      hint.textContent = "Solte uma peça aqui";
+      slot.appendChild(hint);
+    }
+    timeline.appendChild(slot);
+  });
+
+  const naTimeline = new Set(st.ordem.filter(Boolean));
+  d.pecas.forEach(peca => {
+    if (!naTimeline.has(peca.id)) {
+      pool.appendChild(criarPeca(peca, idDesafio, st));
+    }
+  });
+
+  poolWrapper.style.display = pool.children.length ? "" : "none";
+}
+
+function criarPeca(peca, idDesafio, st) {
+  const el = document.createElement("div");
+  el.className = "piece";
+  el.dataset.peca = peca.id;
+  el.dataset.desafio = idDesafio;
+  el.draggable = true;
+
+  const etapaEscolhida = st.etapas[peca.id];
+  const temEtapa = etapaEscolhida !== undefined;
+
+  if (temEtapa) {
+    el.classList.add(etapaEscolhida === peca.etapa ? "correct" : "wrong");
+  }
+
+  el.innerHTML = `
+    <span class="handle">⠿</span>
+    <span class="label">${peca.acao}</span>
+  `;
+
+  const btnEtapa = document.createElement("button");
+  btnEtapa.className = "stage-btn";
+  if (temEtapa) {
+    btnEtapa.classList.add(etapaEscolhida === peca.etapa ? "certo" : "errado");
+    btnEtapa.textContent = ETAPAS[etapaEscolhida];
+  } else {
+    btnEtapa.textContent = "Definir Etapa";
+  }
+  btnEtapa.addEventListener("click", (e) => {
+    e.stopPropagation();
+    abrirModal(peca, idDesafio);
+  });
+  el.appendChild(btnEtapa);
+
+  configurarDrag(el, idDesafio);
+  return el;
+}
+
+/* ============================================================
+   DRAG AND DROP
+   ============================================================ */
+let dragState = null;
+
+function configurarDrag(el, idDesafio) {
+  el.addEventListener("dragstart", (e) => {
+    if (e.target.closest(".stage-btn")) {
+      e.preventDefault();
+      return;
+    }
+    dragState = { pecaId: el.dataset.peca, idDesafio };
+    e.dataTransfer.setData("text/plain", el.dataset.peca);
+    e.dataTransfer.effectAllowed = "move";
+    setTimeout(() => { el.style.opacity = "0.5"; }, 0);
+  });
+  el.addEventListener("dragend", () => {
+    el.style.opacity = "";
+    dragState = null;
+    document.querySelectorAll(".slot.drag-over").forEach(s => s.classList.remove("drag-over"));
+  });
+
+  let touchStart = null;
+  let ghost = null;
+
+  el.addEventListener("touchstart", (e) => {
+    if (e.target.closest(".stage-btn")) return;
+    const t = e.touches[0];
+    touchStart = { x: t.clientX, y: t.clientY, pecaId: el.dataset.peca, idDesafio, el };
+  }, { passive: true });
+
+  el.addEventListener("touchmove", (e) => {
+    if (!touchStart) return;
+    const t = e.touches[0];
+    const dx = Math.abs(t.clientX - touchStart.x);
+    const dy = Math.abs(t.clientY - touchStart.y);
+    if (dx < 8 && dy < 8) return;
+
+    e.preventDefault();
+    if (!ghost) {
+      ghost = el.cloneNode(true);
+      ghost.style.position = "fixed";
+      ghost.style.zIndex = "1000";
+      ghost.style.width = el.offsetWidth + "px";
+      ghost.style.pointerEvents = "none";
+      ghost.style.opacity = "0.85";
+      ghost.style.transform = "rotate(2deg)";
+      document.body.appendChild(ghost);
+      el.style.opacity = "0.3";
+      dragState = { pecaId: el.dataset.peca, idDesafio };
+    }
+    ghost.style.left = (t.clientX - el.offsetWidth / 2) + "px";
+    ghost.style.top = (t.clientY - 30) + "px";
+
+    document.querySelectorAll(".slot.drag-over").forEach(s => s.classList.remove("drag-over"));
+    const alvo = document.elementFromPoint(t.clientX, t.clientY);
+    const slot = alvo && alvo.closest(".slot");
+    if (slot && slot.dataset.desafio === idDesafio) slot.classList.add("drag-over");
+  }, { passive: false });
+
+  el.addEventListener("touchend", (e) => {
+    if (!touchStart) return;
+    const t = e.changedTouches[0];
+    if (ghost) {
+      ghost.remove();
+      ghost = null;
+      el.style.opacity = "";
+      document.querySelectorAll(".slot.drag-over").forEach(s => s.classList.remove("drag-over"));
+
+      const alvo = document.elementFromPoint(t.clientX, t.clientY);
+      const slot = alvo && alvo.closest(".slot");
+      if (slot && slot.dataset.desafio === idDesafio) {
+        soltarNoSlot(el.dataset.peca, idDesafio, parseInt(slot.dataset.slot, 10));
+      }
+      dragState = null;
+    }
+    touchStart = null;
+  });
+}
+
+document.addEventListener("dragover", (e) => {
+  const slot = e.target.closest(".slot");
+  if (!slot) return;
+  if (dragState && slot.dataset.desafio !== dragState.idDesafio) return;
+  e.preventDefault();
+  e.dataTransfer.dropEffect = "move";
+  document.querySelectorAll(".slot.drag-over").forEach(s => s.classList.remove("drag-over"));
+  slot.classList.add("drag-over");
+});
+
+document.addEventListener("drop", (e) => {
+  const slot = e.target.closest(".slot");
+  if (!slot) return;
+  e.preventDefault();
+  const pecaId = e.dataTransfer.getData("text/plain") || (dragState && dragState.pecaId);
+  const idDesafio = slot.dataset.desafio;
+  if (!pecaId) return;
+  soltarNoSlot(pecaId, idDesafio, parseInt(slot.dataset.slot, 10));
+  document.querySelectorAll(".slot.drag-over").forEach(s => s.classList.remove("drag-over"));
+  dragState = null;
+});
+
+function soltarNoSlot(pecaId, idDesafio, slotIdx) {
+  const st = estado[idDesafio];
+  const atual = st.ordem[slotIdx];
+  const origemIdx = st.ordem.indexOf(pecaId);
+
+  if (origemIdx === slotIdx) return;
+
+  if (origemIdx === -1) {
+    st.ordem[slotIdx] = pecaId;
+  } else {
+    st.ordem[origemIdx] = atual || null;
+    st.ordem[slotIdx] = pecaId;
+  }
+
+  renderizarDesafio(idDesafio);
+}
+
+/* ============================================================
+   MODAL DE ETAPA
+   ============================================================ */
+const modalBackdrop = document.getElementById("modalBackdrop");
+const modalSub = document.getElementById("modalSub");
+const stageGrid = document.getElementById("stageGrid");
+
+function abrirModal(peca, idDesafio) {
+  modalSub.textContent = `“${peca.acao}”`;
+  stageGrid.innerHTML = "";
+  ETAPAS.forEach((etapa, idx) => {
+    const btn = document.createElement("button");
+    btn.textContent = etapa;
+    btn.addEventListener("click", () => {
+      estado[idDesafio].etapas[peca.id] = idx;
+      fecharModal();
+      renderizarDesafio(idDesafio);
+    });
+    stageGrid.appendChild(btn);
+  });
+  modalBackdrop.classList.add("show");
+}
+
+function fecharModal() {
+  modalBackdrop.classList.remove("show");
+}
+
+document.getElementById("modalClose").addEventListener("click", fecharModal);
+modalBackdrop.addEventListener("click", (e) => {
+  if (e.target === modalBackdrop) fecharModal();
+});
+document.addEventListener("keydown", (e) => {
+  if (e.key === "Escape") fecharModal();
+});
+
+/* ============================================================
+   VERIFICAÇÃO E FEEDBACK
+   ============================================================ */
+document.addEventListener("click", (e) => {
+  const btnVer = e.target.closest("[data-verificar]");
+  if (btnVer) { verificar(btnVer.dataset.verificar); return; }
+  const btnRe = e.target.closest("[data-reiniciar]");
+  if (btnRe) { reiniciar(btnRe.dataset.reiniciar); }
+});
+
+function verificar(idDesafio) {
+  const d = DESAFIOS.find(x => x.id === idDesafio);
+  const st = estado[idDesafio];
+  const ordemCorreta = [...d.pecas].sort((a, b) => a.etapa - b.etapa).map(p => p.id);
+
+  let acertosOrdem = 0;
+  st.ordem.forEach((pecaId, idx) => {
+    if (pecaId && pecaId === ordemCorreta[idx]) acertosOrdem++;
+  });
+
+  let acertosEtapa = 0;
+  d.pecas.forEach(p => {
+    if (st.etapas[p.id] !== undefined && st.etapas[p.id] === p.etapa) acertosEtapa++;
+  });
+
+  const totalPecas = d.pecas.length;
+  const totalAcertos = acertosOrdem + acertosEtapa;
+  const totalPossivel = totalPecas * 2;
+  const percentual = Math.round((totalAcertos / totalPossivel) * 100);
+
+  const fb = document.querySelector(`[data-feedback="${idDesafio}"]`);
+  fb.className = "feedback show";
+
+  let titulo, texto, classe;
+  if (percentual >= 100) {
+    titulo = "🎉 Parabéns!";
+    texto = "Você acertou a ordem e a classificação de todas as peças. Excelente domínio das etapas do desenvolvimento de software!";
+    classe = "ok";
+  } else if (percentual >= 75) {
+    titulo = "Quase lá!";
+    texto = `Você acertou ${percentual}% da atividade. Está muito perto — revise os poucos pontos que ficaram e tente novamente.`;
+    classe = "warn";
+  } else if (percentual >= 50) {
+    titulo = "Parece que você compreendeu algumas etapas...";
+    texto = `Você acertou ${percentual}% da atividade. Seria bom reforçar a leitura do material para consolidar o entendimento.`;
+    classe = "warn";
+  } else {
+    titulo = "Preste mais atenção!";
+    texto = `Você acertou ${percentual}% da atividade. Releia o conteúdo sobre as etapas de Paula Filho e tente novamente.`;
+    classe = "err";
+  }
+
+  fb.classList.add(classe);
+  fb.innerHTML = `<strong>${titulo}</strong>${texto}<br><small>Ordem: ${acertosOrdem}/${totalPecas} • Classificação: ${acertosEtapa}/${totalPecas}</small>`;
+}
+
+function esconderFeedback(idDesafio) {
+  const fb = document.querySelector(`[data-feedback="${idDesafio}"]`);
+  if (fb) { fb.className = "feedback"; fb.innerHTML = ""; }
+}
+
+function reiniciar(idDesafio) {
+  const d = DESAFIOS.find(x => x.id === idDesafio);
+  const ids = d.pecas.map(p => p.id).sort(() => Math.random() - 0.5);
+  estado[idDesafio] = { ordem: ids, etapas: {}, avaliado: false };
+  esconderFeedback(idDesafio);
+  renderizarDesafio(idDesafio);
+}
+
+/* ============================================================
+   INICIALIZAÇÃO
+   ============================================================ */
+renderizarTudo();
+</script>
+</body>
+</html>
