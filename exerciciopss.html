@@ -1,0 +1,256 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Problemáticas — Propostas de Projeto</title>
+<style>
+  :root {
+    --bg: #0f172a;
+    --card: #1e293b;
+    --card2: #273449;
+    --text: #e2e8f0;
+    --muted: #94a3b8;
+    --accent: #38bdf8;
+    --accent2: #a78bfa;
+    --ok: #22c55e;
+    --warn: #f59e0b;
+    --err: #ef4444;
+    --radius: 14px;
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  body {
+    margin: 0;
+    font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    background: radial-gradient(circle at 20% 0%, #1e293b 0%, var(--bg) 60%);
+    color: var(--text);
+    min-height: 100vh;
+    padding: 16px;
+  }
+  header {
+    max-width: 1100px;
+    margin: 0 auto 28px;
+    text-align: center;
+  }
+  header h1 {
+    font-size: clamp(1.3rem, 4vw, 2rem);
+    margin: 0 0 8px;
+    background: linear-gradient(90deg, #38bdf8, #a78bfa);
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+  }
+  header p {
+    color: var(--muted);
+    font-size: 0.9rem;
+    margin: 0;
+    line-height: 1.5;
+  }
+
+  .grid {
+    max-width: 1100px;
+    margin: 0 auto 28px;
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 16px;
+  }
+
+  .card {
+    background: var(--card);
+    border: 1px solid #334155;
+    border-radius: var(--radius);
+    padding: 18px;
+    box-shadow: 0 10px 30px rgba(0,0,0,0.3);
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    transition: transform .15s, border-color .15s;
+  }
+  .card:hover {
+    transform: translateY(-2px);
+    border-color: #475569;
+  }
+
+  .card .top {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  .card .numero {
+    width: 34px;
+    height: 34px;
+    border-radius: 10px;
+    background: linear-gradient(135deg, #0284c7, #7c3aed);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-weight: 700;
+    font-size: 0.95rem;
+    color: #fff;
+    flex-shrink: 0;
+  }
+  .card .area {
+    font-size: 0.75rem;
+    font-weight: 700;
+    padding: 4px 10px;
+    border-radius: 999px;
+    background: #0f172a;
+    color: var(--accent);
+    border: 1px solid #334155;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .card h2 {
+    font-size: 0.95rem;
+    margin: 0;
+    color: var(--text);
+    line-height: 1.4;
+  }
+
+  .card .label {
+    font-size: 0.68rem;
+    text-transform: uppercase;
+    letter-spacing: .08em;
+    color: var(--muted);
+    font-weight: 700;
+    margin-bottom: 4px;
+  }
+
+  .card .bloco {
+    background: var(--card2);
+    border-radius: 10px;
+    padding: 10px 12px;
+    font-size: 0.82rem;
+    line-height: 1.45;
+  }
+  .card .bloco.persona {
+    border-left: 3px solid var(--accent2);
+  }
+  .card .bloco.problema {
+    border-left: 3px solid var(--accent);
+  }
+
+  .gabarito {
+    max-width: 1100px;
+    margin: 0 auto 40px;
+    text-align: center;
+  }
+  .gabarito a {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 0.9rem;
+    font-weight: 700;
+    padding: 12px 20px;
+    border-radius: 12px;
+    background: linear-gradient(90deg, #0284c7, #7c3aed);
+    color: #fff;
+    text-decoration: none;
+    box-shadow: 0 8px 24px rgba(2, 132, 199, 0.35);
+    transition: filter .15s, transform .15s;
+  }
+  .gabarito a:hover { filter: brightness(1.1); transform: translateY(-1px); }
+
+  footer {
+    max-width: 1100px;
+    margin: 0 auto 40px;
+    text-align: center;
+    color: var(--muted);
+    font-size: 0.75rem;
+  }
+
+  @media (max-width: 900px) {
+    .grid { grid-template-columns: repeat(2, 1fr); }
+  }
+  @media (max-width: 600px) {
+    .grid { grid-template-columns: 1fr; }
+    .card { padding: 14px; }
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>Problemáticas para Propostas de Projeto</h1>
+  <p>Seis cenários reais da região para servir de ponto de partida para o seu projeto.</p>
+</header>
+
+<main class="grid" id="grid"></main>
+
+<div class="gabarito">
+  <a href="https://docs.google.com/document/d/15heRm0JRclXQgkIuw6ua2xeSkksFtniytJJBRbUNzjg/edit?usp=sharing" target="_blank" rel="noopener">
+    📄 Gabarito do trabalho
+  </a>
+</div>
+
+<footer>
+  Design por Lucas Moysés Mello • Baseado na obra de Wilson de Pádua Paula Filho
+</footer>
+
+<script>
+const CARDS = [
+  {
+    numero: 1,
+    area: "Agricultura",
+    problema: "Feirantes estão notando queda das vendas nos meses de dezembro e janeiro.",
+    persona: "Agricultor familiar de pequeno porte."
+  },
+  {
+    numero: 2,
+    area: "Saúde pública",
+    problema: "Relatórios de vacinas estão retornando com valores abaixo do esperado, pessoas param de tomar as vacinas após a adolescência ou não vão atrás de vacinas faltantes.",
+    persona: "Atendentes e administração de postos de saúde."
+  },
+  {
+    numero: 3,
+    area: "Comércio informal",
+    problema: "A queda e dispersão dos marketplaces populares (ex. Facebook Marketplace) está fazendo com que pessoas que faziam renda extra com venda de usados estejam ficando sem opções.",
+    persona: "Jovem adulto da região (Porto União, União da Vitória e cidades vizinhas) que vendia exclusivamente por marketplaces abertos."
+  },
+  {
+    numero: 4,
+    area: "Educação Pública",
+    problema: "Os cursos de nível médio da região (Porto União, União da Vitória e cidades vizinhas) não estão alcançando o público esperado.",
+    persona: "Pais com interesse de matricular os filhos adolescentes (14 a 17 anos) e adolescentes (14 a 17 anos) buscando capacitação técnica gratuita."
+  },
+  {
+    numero: 5,
+    area: "Educação de nível médio",
+    problema: "As aulas de educação financeira não estão atingindo as métricas de interesse esperadas, os alunos estão com baixo engajamento.",
+    persona: "Adolescentes (14 a 17 anos) estudando em escolas com aulas de educação financeira, coordenação das turmas com a oferta das aulas de educação financeira."
+  },
+  {
+    numero: 6,
+    area: "Desenvolvimento de sistemas",
+    problema: "Uma nova lei está para ser aprovada, exigindo opções de acessibilidade para softwares comerciais produzidos por ou para pequenas empresas.",
+    persona: "Adultos PCD's, podendo ter deficiências visuais, auditivas e/ou motoras."
+  }
+];
+
+const grid = document.getElementById("grid");
+
+CARDS.forEach(c => {
+  const card = document.createElement("article");
+  card.className = "card";
+  card.innerHTML = `
+    <div class="top">
+      <span class="numero">${c.numero}</span>
+      <span class="area">${c.area}</span>
+    </div>
+    <div class="bloco problema">
+      <div class="label">Problemática</div>
+      ${c.problema}
+    </div>
+    <div class="bloco persona">
+      <div class="label">Persona</div>
+      ${c.persona}
+    </div>
+  `;
+  grid.appendChild(card);
+});
+</script>
+
+</body>
+</html>
